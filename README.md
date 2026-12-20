@@ -50,7 +50,10 @@ npm install
 npm run dev
 ```
 
-Configure your MongoDB connection and JWT secret in the server `.env` file.
+Configure your MongoDB connection and JWT secret in the server `.env` file. Set
+`CLIENT_ORIGIN` to the exact frontend origin when it is not
+`http://localhost:5173`. In production, serve the frontend and backend over
+HTTPS so the authentication cookie is secure.
 
 ### 3. Frontend Setup
 
@@ -61,6 +64,9 @@ cd client
 npm install
 npm run dev
 ```
+
+Set `VITE_API_URL` in the frontend environment to the backend API base URL when
+it is not `http://localhost:5000/api`.
 
 ## Local Development URLs
 

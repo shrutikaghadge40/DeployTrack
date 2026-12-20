@@ -1,8 +1,8 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 
-const API = 'http://localhost:5000/api';
+const API = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
 
 const emptyForms = {
   Projects: { name: '', description: '', status: 'Planning' },
@@ -34,13 +34,7 @@ const menuItems = [
 function App() {
   const [isRegister, setIsRegister] = useState(false);
 
-  const [user, setUser] = useState(
-    JSON.parse(sessionStorage.getItem('deploytrackUser') || 'null')
-  );
-
-  const [token, setToken] = useState(
-    sessionStorage.getItem('deploytrackToken') || ''
-  );
+  const [user, setUser] = useState(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -86,22 +80,16 @@ function App() {
   };
 
   // Load dashboard data
-  const loadDashboard = async (authToken = token) => {
-    if (!authToken) return;
-
+  const loadDashboard = useCallback(async () => {
     setDataLoading(true);
     setDataError('');
 
     try {
-      const headers = {
-        Authorization: `Bearer ${authToken}`
-      };
-
       const [p, d, i, h] = await Promise.all([
-        fetch(`${API}/projects`, { headers }),
-        fetch(`${API}/deployments`, { headers }),
-        fetch(`${API}/incidents`, { headers }),
-        fetch(`${API}/deployments/history`, { headers })
+        fetch(`${API}/projects`, { credentials: 'include' }),
+        fetch(`${API}/deployments`, { credentials: 'include' }),
+        fetch(`${API}/incidents`, { credentials: 'include' }),
+        fetch(`${API}/deployments/history`, { credentials: 'include' })
       ]);
 
       const responses = await Promise.all([
@@ -125,13 +113,42 @@ function App() {
     } finally {
       setDataLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (token && user) {
-      loadDashboard(token);
-    }
-  }, []);
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        sessionStorage.removeItem('deploytrackToken');
+        sessionStorage.removeItem('deploytrackUser');
+      } catch (error) {
+        console.warn('Unable to clear legacy authentication data:', error);
+      }
+
+      try {
+        const response = await fetch(`${API}/auth/me`, {
+          credentials: 'include'
+        });
+        if (!response.ok) return;
+
+        const data = await response.json();
+        if (active) {
+          setUser(data.user);
+          await loadDashboard();
+        }
+      } catch {
+        if (active) {
+          setDataError('Unable to connect to the server.');
+        }
+      }
+    };
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
+  }, [loadDashboard]);
 
   // Authentication
   const handleSubmit = async (e) => {
@@ -153,6 +170,7 @@ function App() {
       const response = await fetch(`${API}/auth/${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(
           isRegister ? { name, email, password } : { email, password }
         )
@@ -173,15 +191,11 @@ function App() {
         setPassword('');
         setConfirmPassword('');
       } else {
-        sessionStorage.setItem('deploytrackToken', data.token);
-        sessionStorage.setItem('deploytrackUser', JSON.stringify(data.user));
-
-        setToken(data.token);
         setUser(data.user);
         setPassword('');
         setConfirmPassword('');
 
-        await loadDashboard(data.token);
+        await loadDashboard();
       }
 
     } catch (error) {
@@ -202,11 +216,21 @@ function App() {
   };
 
   // Logout
-  const logout = () => {
-    sessionStorage.removeItem('deploytrackToken');
-    sessionStorage.removeItem('deploytrackUser');
+  const logout = async () => {
+    try {
+      const response = await fetch(`${API}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include'
+      });
 
-    setToken('');
+      if (!response.ok) {
+        throw new Error('Unable to securely logout. Please try again.');
+      }
+    } catch (error) {
+      setDataError(error.message || 'Unable to securely logout. Please try again.');
+      return;
+    }
+
     setUser(null);
     setProjects([]);
     setDeployments([]);
@@ -339,9 +363,9 @@ function App() {
       const response = await fetch(url, {
         method: editingId ? 'PUT' : 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
+          'Content-Type': 'application/json'
         },
+        credentials: 'include',
         body: JSON.stringify(formData)
       });
 
@@ -354,7 +378,7 @@ function App() {
       setShowForm(false);
       setEditingId(null);
       setActionMessage('');
-      await loadDashboard(token);
+      await loadDashboard();
 
     } catch (error) {
       setActionMessage(error.message);
@@ -378,7 +402,7 @@ function App() {
 
       const response = await fetch(`${API}/${endpoint}/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        credentials: 'include'
       });
 
       const data = await response.json();
@@ -387,7 +411,7 @@ function App() {
         throw new Error(data.message || 'Unable to delete record.');
       }
 
-      await loadDashboard(token);
+      await loadDashboard();
 
     } catch (error) {
       alert(error.message);
@@ -420,7 +444,7 @@ function App() {
   };
 
   // Login / Register Screen
-  if (!token || !user) {
+  if (!user) {
     return (
       <div className="app-container">
         <div className="login-section">
@@ -456,6 +480,7 @@ function App() {
                     placeholder="Enter your full name"
                     value={name}
                     onChange={e => setName(e.target.value)}
+                    maxLength="80"
                     required
                   />
                 </div>
@@ -468,6 +493,7 @@ function App() {
                   placeholder="name@company.com"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
+                  maxLength="254"
                   required
                 />
               </div>
@@ -479,7 +505,7 @@ function App() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  minLength="6"
+                  minLength={isRegister ? 8 : undefined}
                   required
                 />
               </div>
@@ -492,7 +518,7 @@ function App() {
                     placeholder="Confirm your password"
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
-                    minLength="6"
+                    minLength="8"
                     required
                   />
                 </div>
