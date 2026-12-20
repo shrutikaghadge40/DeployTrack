@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 
-const API = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
+const API = 'https://deploytrack-xmz0.onrender.com/api';
 
 const emptyForms = {
   Projects: { name: '', description: '', status: 'Planning' },
