@@ -1289,3 +1289,15 @@ button {
     flex-direction: column;
   }
 }
+
+.feature-item > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.feature-item h3 {
+  text-align: left;
+  margin: 0 0 6px 0;
+  line-height: 1.4;
+}
