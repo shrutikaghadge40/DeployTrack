@@ -176,22 +176,22 @@ Developed as a MERN Stack project.
 ## Application Screenshots
 
 ### Login Page
-![Login Page](screenshots/login.png)
+![Login Page](screenshot/login.png)
 
 ### Register Page
-![Register Page](screenshots/register.png)
+![Register Page](screenshot/register.png)
 
 ### Dashboard
-![Dashboard](screenshots/dashboard.png)
+![Dashboard](screenshot/dashboard.png)
 
 ### Projects Management
-![Projects](screenshots/projects.png)
+![Projects](screenshot/projects.png)
 
 ### Deployments Management
-![Deployments](screenshots/deployments.png)
+![Deployments](screenshot/deployments.png)
 
 ### Incidents Management
-![Incidents](screenshots/incidents.png)
+![Incidents](screenshot/incidents.png)
 
 ### Analytics Dashboard
-![Analytics](screenshots/analytics.png)
+![Analytics](screenshot/analytics.png)
