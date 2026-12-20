@@ -12,7 +12,10 @@ const deploymentRoutes = require('./routes/deploymentRoutes');
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(cors({
+    origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+    credentials: true
+}));
 app.use(express.json());
 app.use('/api/incidents', incidentRoutes);
 // API Routes

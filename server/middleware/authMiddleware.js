@@ -4,16 +4,26 @@ const User = require('../models/User');
 
 const protect = async (req, res, next) => {
     try {
-        // Get token from Authorization header
+        // Prefer the HttpOnly cookie; keep Bearer support for existing API clients.
         const authHeader = req.headers.authorization;
+        const cookieHeader = req.headers.cookie || '';
+        const tokenCookie = cookieHeader
+            .split(';')
+            .map(cookie => cookie.trim())
+            .find(cookie => cookie.startsWith('deploytrackToken='));
+        const cookieToken = tokenCookie ? tokenCookie.slice('deploytrackToken='.length) : '';
 
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        const bearerToken =
+            authHeader && authHeader.startsWith('Bearer ')
+                ? authHeader.slice('Bearer '.length)
+                : '';
+        const token = cookieToken || bearerToken;
+
+        if (!token) {
             return res.status(401).json({
                 message: 'Access denied. Please login first.'
             });
         }
-
-        const token = authHeader.split(' ')[1];
 
         // Verify token
         const decoded = jwt.verify(
@@ -27,6 +37,12 @@ const protect = async (req, res, next) => {
         if (!user) {
             return res.status(401).json({
                 message: 'User not found. Please login again.'
+            });
+        }
+
+        if (decoded.version !== user.tokenVersion) {
+            return res.status(401).json({
+                message: 'Invalid or expired token.'
             });
         }
 
