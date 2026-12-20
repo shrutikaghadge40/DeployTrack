@@ -172,3 +172,26 @@ If the backend API is hosted at a different address, configure `VITE_API_URL` in
 Developed as a MERN Stack project.
 
 **GitHub:** https://github.com/shrutikaghagde40/DeployTrack
+
+## Application Screenshots
+
+### Login Page
+![Login Page](screenshots/login.png)
+
+### Register Page
+![Register Page](screenshots/register.png)
+
+### Dashboard
+![Dashboard](screenshots/dashboard.png)
+
+### Projects Management
+![Projects](screenshots/projects.png)
+
+### Deployments Management
+![Deployments](screenshots/deployments.png)
+
+### Incidents Management
+![Incidents](screenshots/incidents.png)
+
+### Analytics Dashboard
+![Analytics](screenshots/analytics.png)
